@@ -43,12 +43,14 @@ jobs:
             strict=accept-new
           fi
           sftp_run() {
-            sshpass -e sftp -b - -oBatchMode=no -oStrictHostKeyChecking="$strict" -P "$SFTP_PORT" "$SFTP_USERNAME@$SFTP_HOST"
+            sshpass -e sftp -oBatchMode=no -oStrictHostKeyChecking="$strict" -P "$SFTP_PORT" "$SFTP_USERNAME@$SFTP_HOST"
           }
           printf 'cd webroots/www\npwd\nls -l index.html\nget index.html /tmp/live-index.html\n' | sftp_run
+          test -s /tmp/live-index.html
           if [ "$PUBLISH" = true ]; then
             test -s index.html
-            printf 'cd webroots/www\nput index.html index.html\n' | sftp_run
+            printf 'cd webroots/www\nput index.html index.html\nget index.html /tmp/published-index.html\n' | sftp_run
+            cmp index.html /tmp/published-index.html
           else
             echo 'Read-only verification complete.'
             ssh-keygen -lf ~/.ssh/known_hosts

@@ -25,6 +25,7 @@ jobs:
           SFTP_PORT: ${{ secrets.SFTP_PORT }}
           SSHPASS: ${{ secrets.SFTP_PASSWORD }}
           SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+          SFTP_FINGERPRINT: ${{ secrets.SFTP_FINGERPRINT }}
           PUBLISH: ${{ inputs.publish }}
         run: |
           set -eu
@@ -35,9 +36,15 @@ jobs:
           if [ -n "$SFTP_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
             strict=yes
+          elif [ -n "$SFTP_FINGERPRINT" ]; then
+            ssh-keyscan -T 15 -p "$SFTP_PORT" -t ed25519 "$SFTP_HOST" > /tmp/hostkey
+            actual=$(ssh-keygen -lf /tmp/hostkey | awk '{print $2}' | sort -u)
+            test "$actual" = "$SFTP_FINGERPRINT" || { echo "Host fingerprint mismatch"; exit 1; }
+            cp /tmp/hostkey ~/.ssh/known_hosts
+            strict=yes
           else
             if [ "$PUBLISH" = true ]; then
-              echo 'Set verified SFTP_KNOWN_HOSTS before publishing.'
+              echo 'Set verified SFTP_FINGERPRINT before publishing.'
               exit 1
             fi
             strict=accept-new

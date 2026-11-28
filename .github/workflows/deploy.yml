@@ -1,0 +1,55 @@
+name: Deploy website to one.com
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload index.html after verifying the website root
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: one-com-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify root and optionally publish homepage
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SSHPASS: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sshpass
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          if [ -n "$SFTP_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SFTP_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            strict=yes
+          else
+            if [ "$PUBLISH" = true ]; then
+              echo 'Set verified SFTP_KNOWN_HOSTS before publishing.'
+              exit 1
+            fi
+            strict=accept-new
+          fi
+          sftp_run() {
+            sshpass -e sftp -b - -oBatchMode=no -oStrictHostKeyChecking="$strict" -P "$SFTP_PORT" "$SFTP_USERNAME@$SFTP_HOST"
+          }
+          printf 'cd webroots/www\npwd\nls -l index.html\nget index.html /tmp/live-index.html\n' | sftp_run
+          if [ "$PUBLISH" = true ]; then
+            test -s index.html
+            printf 'cd webroots/www\nput index.html index.html\n' | sftp_run
+          else
+            echo 'Read-only verification complete.'
+            ssh-keygen -lf ~/.ssh/known_hosts
+          fi

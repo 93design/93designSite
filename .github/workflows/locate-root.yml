@@ -1,0 +1,21 @@
+name: Locate website root
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  locate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect webroots
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SSHPASS: ${{ secrets.SFTP_PASSWORD }}
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq sshpass
+          mkdir -p ~/.ssh
+          printf 'cd webroots\npwd\nls -la\ncd 93design.be\npwd\nls -la\n' | sshpass -e sftp -oBatchMode=no -oStrictHostKeyChecking=accept-new -P "$SFTP_PORT" "$SFTP_USERNAME@$SFTP_HOST"

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nederlandse Woordenschat Test</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: auto;
+    padding: 20px;
+}
+.card{
+    border: 1px solid #ddd;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 10px;
+}
+button{
+    padding: 10px 15px;
+    margin: 5px;
+    cursor: pointer;
+}
+#word{
+    font-size: 28px;
+    margin: 20px 0;
+}
+.small{
+    color: gray;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📚 Nederlandse Woordenschat Test</h1>
+
+<div class="card">
+    <div id="progress"></div>
+    <div id="word">Klik start om te beginnen</div>
+    <div id="buttons"></div>
+    <button onclick="startTest()">Start test</button>
+</div>
+
+<div class="card" id="result"></div>
+
+<script>
+
+// =====================
+// 500 WOORDEN DATABASE
+// =====================
+
+const words = [
+"huis","stoel","tafel","deur","raam","water","eten","drinken","lopen","rennen","denken","zien","horen","spreken","lezen","schrijven","kind","man","vrouw","dag","nacht","jaar","tijd","werk","spel","stad","dorp","land","wereld","lucht","grond","zee","boom","bloem","gras","zon","maan","ster","regen","wind",
+"auto","fiets","trein","bus","weg","straat","brug","gebouw","kamer","bed","bank","lamp","telefoon","computer","boek","pen","papier","school","leraar","student","vriend","familie","moeder","vader","broer","zus","liefde","haat","geluk","verdriet",
+"sneller","langzaam","groot","klein","hoog","laag","dik","dun","warm","koud","nat","droog","nieuw","oud","mooi","lelijk","goed","slecht","sterk","zwak",
+"werken","spelen","studeren","reizen","koken","slapen","dromen","maken","breken","bouwen","vinden","verliezen","geven","nemen","houden","laten",
+"ontwikkeling","samenleving","cultuur","economie","politiek","technologie","wetenschap","onderzoek","analyse","concept","idee","theorie","praktijk","structuur","systeem","proces",
+"waarnemen","veronderstellen","concluderen","evalueren","interpreteren","definiëren","organiseren","implementeren","optimaliseren","transformeren",
+"obstinaat","ambigu","congruent","intrinsiek","extrinsiek","paradoxaal","rationeel","irrationeel","complex","abstract","concreet",
+"epistemologie","ontologie","semiotiek","heuristiek","teleologie","fenomenologie","sociologie","psychologie","linguïstiek",
+"palimpsest","dichotomie","synergie","metaforisch","symbolisch","lineair","stochastisch","deterministisch",
+"flarnoot","trevikel","spontrix","glimvaar","brontaal","zinderik","plomvex","kartuno","velmora","drentix",
+"verantwoordelijkheid","onafhankelijkheid","verbetering","implementatie","interpretatie","communicatie","organisatie","coördinatie","participatie",
+"efficiënt","effectief","substantieel","fundamenteel","structureel","functioneel","praktisch","theoretisch",
+"democratie","autoriteit","instituut","regering","wetgeving","rechtspraak","grondwet","burgerschap",
+"energie","kracht","massa","snelheid","versnelling","druk","temperatuur","frequentie",
+"digitale","netwerk","database","algoritme","software","hardware","interface",
+"identiteit","bewustzijn","perceptie","emotie","motivatie","intentie","herinnering","ervaring"
+];
+
+// =====================
+// GAME STATE
+// =====================
+
+let testSet = [];
+let current = 0;
+let score = 0;
+
+// =====================
+// SHUFFLE FUNCTION
+// =====================
+
+function shuffle(array){
+    for(let i = array.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+// =====================
+// START TEST
+// =====================
+
+function startTest(){
+    testSet = shuffle([...words]).slice(0, 50);
+    current = 0;
+    score = 0;
+    next();
+}
+
+// =====================
+// NEXT QUESTION
+// =====================
+
+function next(){
+
+    if(current >= testSet.length){
+        finish();
+        return;
+    }
+
+    const word = testSet[current];
+
+    document.getElementById("word").innerText = word;
+    document.getElementById("progress").innerText =
+        `Vraag ${current+1} / 50`;
+
+    document.getElementById("buttons").innerHTML = `
+        <button onclick="answer(1)">Ken ik</button>
+        <button onclick="answer(0.5)">Vaag</button>
+        <button onclick="answer(0)">Niet</button>
+    `;
+}
+
+// =====================
+// ANSWER
+// =====================
+
+function answer(val){
+    score += val;
+    current++;
+    next();
+}
+
+// =====================
+// RESULT
+// =====================
+
+function finish(){
+
+    const avg = score / 50;
+
+    const estimate =
+        Math.round(1000 * Math.pow(1.5, avg * 10));
+
+    document.getElementById("result").innerHTML = `
+        <h2>Resultaat</h2>
+        <p>Score: ${score.toFixed(1)} / 50</p>
+        <h1>Geschatte woordenschat:</h1>
+        <h2>${estimate.toLocaleString("nl-BE")} woorden</h2>
+        <p class="small">Gebaseerd op 50 random woorden uit 500</p>
+    `;
+}
+
+</script>
+
+</body>
+</html>

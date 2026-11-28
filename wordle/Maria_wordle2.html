@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>💖 Werkwoorden Wordle</title>
+
+<style>
+:root{
+    --bg1:#1a1026;
+    --bg2:#2a1740;
+    --card:#241632;
+    --text:#fff;
+    --pink:#ff7ab6;
+    --purple:#b28dff;
+    --green:#7ee081;
+    --yellow:#ffd36e;
+    --gray:#3a3a3c;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, var(--bg1), var(--bg2));
+    color:var(--text);
+    text-align:center;
+    padding:
+        env(safe-area-inset-top)
+        env(safe-area-inset-right)
+        env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
+}
+
+h1{
+    margin:15px 0 5px;
+    font-size:26px;
+}
+
+.stats{
+    font-size:18px;
+    margin-bottom:10px;
+}
+
+.hint-box{
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border:1px solid rgba(255,255,255,0.1);
+    padding:14px;
+    border-radius:16px;
+    max-width:420px;
+    margin:0 auto 15px;
+}
+
+input{
+    width:70%;
+    max-width:260px;
+    padding:14px;
+    font-size:18px;
+    border-radius:12px;
+    border:none;
+    outline:none;
+    text-align:center;
+}
+
+button{
+    padding:14px 18px;
+    font-size:16px;
+    border:none;
+    border-radius:12px;
+    margin-left:6px;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    color:white;
+    font-weight:bold;
+}
+
+button:active{
+    transform:scale(0.98);
+}
+
+.row{
+    margin:6px 0;
+}
+
+.tile{
+    display:inline-flex;
+    width:44px;
+    height:44px;
+    margin:2px;
+    justify-content:center;
+    align-items:center;
+    font-weight:bold;
+    text-transform:uppercase;
+    border-radius:10px;
+    border:2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+}
+
+.correct{ background: var(--green); color:#0b2b10; }
+.present{ background: var(--yellow); color:#3a2b00; }
+.absent{ background: var(--gray); opacity:0.7; }
+
+.keyboard{
+    margin-top:18px;
+    padding:10px;
+}
+
+.key{
+    display:inline-block;
+    padding:10px 8px;
+    margin:3px;
+    min-width:28px;
+    border-radius:8px;
+    background: rgba(255,255,255,0.12);
+    text-transform:uppercase;
+    font-weight:bold;
+    font-size:14px;
+    touch-action: manipulation;
+}
+
+.key.correct{ background: var(--green); }
+.key.present{ background: var(--yellow); }
+.key.absent{ background: var(--gray); }
+
+@media (max-width: 480px){
+    .tile{
+        width:38px;
+        height:38px;
+        font-size:14px;
+    }
+
+    input{
+        width:65%;
+    }
+
+    button{
+        width:25%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>💖 Werkwoorden Wordle</h1>
+
+<div class="stats">
+🔥 Streak: <span id="streak">0</span>
+</div>
+
+<div class="hint-box">
+<div><b>Werkwoord:</b> <span id="hint"></span></div>
+<div><b>Vorm:</b> <span id="vorm"></span></div>
+<div><b>Lengte:</b> <span id="len"></span></div>
+</div>
+
+<div>
+<input id="guessInput" placeholder="typ antwoord">
+<button onclick="submitGuess()">OK</button>
+</div>
+
+<div id="grid"></div>
+<div id="keyboard" class="keyboard"></div>
+
+<script>
+
+let verbs = [];
+let chosen;
+let target;
+let answerType;
+
+let streak = 0;
+let attempts = 0;
+const maxAttempts = 6;
+
+let keyboardState = {};
+const alphabet = "abcdefghijklmnopqrstuvwxyz".split("");
+
+function initKeyboard(){
+    const keyboard = document.getElementById("keyboard");
+    keyboard.innerHTML = "";
+
+    alphabet.forEach(letter => {
+        const key = document.createElement("div");
+        key.className = "key";
+        key.id = "key-" + letter;
+        key.textContent = letter;
+        keyboard.appendChild(key);
+    });
+}
+
+function cleanAnswer(text){
+    return text
+        .replace("de zon ","")
+        .replace("het ","")
+        .replace("wou / ","")
+        .trim()
+        .toLowerCase();
+}
+
+function newGame(){
+    chosen = verbs[Math.floor(Math.random() * verbs.length)];
+
+    answerType = Math.random() < 0.5 ? "ovt" : "vtt";
+
+    if(answerType === "ovt"){
+        target = cleanAnswer(chosen.ovt[0]);
+    } else {
+        if(!chosen.vtt){
+            return newGame();
+        }
+        target = cleanAnswer(chosen.vtt.participle);
+    }
+
+    attempts = 0;
+    keyboardState = {};
+
+    document.getElementById("grid").innerHTML = "";
+    document.getElementById("hint").textContent = chosen.infinitive;
+    document.getElementById("vorm").textContent =
+        answerType === "ovt" ? "Verleden tijd" : "Voltooid deelwoord";
+
+    document.getElementById("len").textContent = target.length;
+    document.getElementById("guessInput").value = "";
+
+    initKeyboard();
+}
+
+function submitGuess(){
+    const input = document.getElementById("guessInput");
+    let guess = input.value.trim().toLowerCase();
+    if(!guess) return;
+
+    input.value = "";
+    renderGuess(guess);
+    attempts++;
+
+    if(guess === target){
+        streak++;
+        document.getElementById("streak").textContent = streak;
+
+        setTimeout(() => {
+            alert("💖 Correct!");
+            newGame();
+        },200);
+        return;
+    }
+
+    if(attempts >= maxAttempts){
+        streak = 0;
+        document.getElementById("streak").textContent = streak;
+
+        setTimeout(() => {
+            alert("❌ Antwoord was: " + target);
+            newGame();
+        },200);
+    }
+}
+
+function renderGuess(guess){
+    const row = document.createElement("div");
+    row.className = "row";
+
+    let targetLetters = target.split("");
+    let guessLetters = guess.split("");
+    let result = Array(guessLetters.length).fill("absent");
+
+    for(let i=0;i<guessLetters.length;i++){
+        if(guessLetters[i] === targetLetters[i]){
+            result[i] = "correct";
+            targetLetters[i] = null;
+        }
+    }
+
+    for(let i=0;i<guessLetters.length;i++){
+        if(result[i] === "correct") continue;
+        const index = targetLetters.indexOf(guessLetters[i]);
+        if(index !== -1){
+            result[i] = "present";
+            targetLetters[index] = null;
+        }
+    }
+
+    for(let i=0;i<guessLetters.length;i++){
+        const tile = document.createElement("div");
+        tile.className = "tile " + result[i];
+        tile.textContent = guessLetters[i];
+        row.appendChild(tile);
+
+        updateKeyboard(guessLetters[i], result[i]);
+    }
+
+    document.getElementById("grid").appendChild(row);
+}
+
+function updateKeyboard(letter,state){
+    const previous = keyboardState[letter];
+    if(previous === "correct") return;
+    if(previous === "present" && state === "absent") return;
+
+    keyboardState[letter] = state;
+
+    const key = document.getElementById("key-" + letter);
+    if(key){
+        key.className = "key " + state;
+    }
+}
+
+document.getElementById("guessInput")
+.addEventListener("keydown", e => {
+    if(e.key === "Enter") submitGuess();
+});
+
+fetch("maria_lijst.json")
+.then(r => r.json())
+.then(data => {
+    verbs = data;
+    initKeyboard();
+    newGame();
+});
+
+</script>
+
+</body>
+</html>

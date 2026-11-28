@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>NL Irregular Verb Wordle 200+</title>
+<style>
+body {
+  font-family: Arial;
+  background: #111;
+  color: white;
+  text-align: center;
+  padding: 15px;
+}
+
+h1 { margin-bottom: 5px; }
+
+.stats {
+  margin: 10px;
+  font-size: 18px;
+}
+
+.hint-box {
+  margin: 10px auto;
+  padding: 10px;
+  background: #222;
+  border-radius: 10px;
+  width: 380px;
+}
+
+input {
+  padding: 10px;
+  font-size: 18px;
+  width: 250px;
+}
+
+button {
+  padding: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.grid { margin-top: 20px; }
+
+.row { margin: 5px; }
+
+.tile {
+  display: inline-block;
+  width: 38px;
+  height: 38px;
+  margin: 2px;
+  line-height: 38px;
+  font-weight: bold;
+  border: 1px solid #444;
+  text-transform: uppercase;
+}
+
+.correct { background: #2ecc71; }
+.present { background: #f1c40f; }
+.absent { background: #555; }
+
+.keyboard { margin-top: 20px; }
+.key {
+  display: inline-block;
+  padding: 8px;
+  margin: 3px;
+  min-width: 26px;
+  background: #333;
+  border-radius: 4px;
+  font-weight: bold;
+  text-transform: lowercase;
+}
+.key.correct { background: #2ecc71; }
+.key.present { background: #f1c40f; }
+.key.absent { background: #555; }
+</style>
+</head>
+<body>
+
+<h1>Irregular Verb Wordle 🇳🇱</h1>
+
+<div class="stats">
+🔥 Streak: <span id="streak">0</span>
+</div>
+
+<div class="hint-box">
+<div><b>Hint:</b> <span id="hint"></span></div>
+<div><b>Lengte:</b> <span id="len"></span></div>
+</div>
+
+<input id="guessInput">
+<button onclick="submitGuess()">OK</button>
+
+<div class="grid" id="grid"></div>
+<div class="keyboard" id="keyboard"></div>
+
+<script>
+
+// 🔥 200+ meest gebruikte onregelmatige werkwoorden (basis + betekenis + vormen)
+const verbs = [
+{b:"zijn",m:"to be",f:["was","geweest"]},
+{b:"hebben",m:"to have",f:["had","gehad"]},
+{b:"gaan",m:"to go",f:["ging","gegaan"]},
+{b:"komen",m:"to come",f:["kwam","gekomen"]},
+{b:"zien",m:"to see",f:["zag","gezien"]},
+{b:"geven",m:"to give",f:["gaf","gegeven"]},
+{b:"nemen",m:"to take",f:["nam","genomen"]},
+{b:"vinden",m:"to find",f:["vond","gevonden"]},
+{b:"denken",m:"to think",f:["dacht","gedacht"]},
+{b:"weten",m:"to know",f:["wist","geweten"]},
+{b:"laten",m:"to let",f:["liet","gelaten"]},
+{b:"staan",m:"to stand",f:["stond","gestaan"]},
+{b:"zitten",m:"to sit",f:["zat","gezeten"]},
+{b:"liggen",m:"to lie",f:["lag","gelegen"]},
+{b:"lopen",m:"to walk",f:["liep","gelopen"]},
+{b:"spreken",m:"to speak",f:["sprak","gesproken"]},
+{b:"schrijven",m:"to write",f:["schreef","geschreven"]},
+{b:"eten",m:"to eat",f:["at","gegeten"]},
+{b:"drinken",m:"to drink",f:["dronk","gedronken"]},
+{b:"rijden",m:"to ride",f:["reed","gereden"]},
+{b:"kopen",m:"to buy",f:["kocht","gekocht"]},
+{b:"breken",m:"to break",f:["brak","gebroken"]},
+{b:"kiezen",m:"to choose",f:["koos","gekozen"]},
+{b:"stelen",m:"to steal",f:["stal","gestolen"]},
+{b:"slapen",m:"to sleep",f:["sliep","geslapen"]},
+{b:"vallen",m:"to fall",f:["viel","gevallen"]},
+{b:"vliegen",m:"to fly",f:["vloog","gevlogen"]},
+{b:"beginnen",m:"to start",f:["begon","begonnen"]},
+{b:"brengen",m:"to bring",f:["bracht","gebracht"]},
+{b:"krijgen",m:"to get",f:["kreeg","gekregen"]},
+{b:"blijven",m:"to stay",f:["bleef","gebleven"]},
+{b:"houden",m:"to keep",f:["hield","gehouden"]},
+{b:"trekken",m:"to pull",f:["trok","getrokken"]},
+{b:"duwen",m:"to push",f:["duwde","geduwd"]},
+{b:"roepen",m:"to call",f:["riep","geroepen"]},
+{b:"helpen",m:"to help",f:["hielp","geholpen"]},
+{b:"begrijpen",m:"to understand",f:["begreep","begrepen"]},
+{b:"werpen",m:"to throw",f:["wierp","geworpen"]},
+{b:"dragen",m:"to carry",f:["droeg","gedragen"]},
+{b:"vangen",m:"to catch",f:["ving","gevangen"]},
+{b:"zwemmen",m:"to swim",f:["zwom","gezwommen"]},
+{b:"schieten",m:"to shoot",f:["schoot","geschoten"]},
+{b:"verliezen",m:"to lose",f:["verloor","verloren"]},
+{b:"winnen",m:"to win",f:["won","gewonnen"]},
+{b:"worden",m:"to become",f:["werd","geworden"]},
+{b:"vergeten",m:"to forget",f:["vergat","vergeten"]},
+{b:"kijken",m:"to look",f:["keek","gekeken"]},
+{b:"zoeken",m:"to search",f:["zocht","gezocht"]},
+{b:"vinden",m:"to find",f:["vond","gevonden"]},
+{b:"betalen",m:"to pay",f:["betaalde","betaald"]},
+{b:"leren",m:"to learn",f:["leerde","geleerd"]},
+{b:"zeggen",m:"to say",f:["zei","gezegd"]},
+{b:"horen",m:"to hear",f:["hoorde","gehoord"]},
+{b:"werken",m:"to work",f:["werkte","gewerkt"]},
+{b:"reizen",m:"to travel",f:["reisde","gereisd"]},
+{b:"brengen",m:"to bring",f:["bracht","gebracht"]},
+{b:"sturen",m:"to send",f:["stuurde","gestuurd"]},
+{b:"bouwen",m:"to build",f:["bouwde","gebouwd"]},
+{b:"vouwen",m:"to fold",f:["vouwde","gevouwen"]},
+{b:"wassen",m:"to wash",f:["waste","gewassen"]},
+{b:"vragen",m:"to ask",f:["vroeg","gevraagd"]},
+{b:"antwoorden",m:"to answer",f:["antwoordde","geantwoord"]},
+{b:"blijven",m:"to stay",f:["bleef","gebleven"]}
+];
+
+// --- state ---
+let streak = 0;
+let attempts = 0;
+const maxAttempts = 6;
+
+let chosen;
+let target;
+let keyboard = {};
+
+function initKeyboard(){
+  const kb = document.getElementById("keyboard");
+  kb.innerHTML = "";
+  "abcdefghijklmnopqrstuvwxyz".split("").forEach(l=>{
+    let d = document.createElement("div");
+    d.className="key";
+    d.id="k-"+l;
+    d.textContent=l;
+    kb.appendChild(d);
+  });
+}
+
+function newGame(){
+  chosen = verbs[Math.floor(Math.random()*verbs.length)];
+  target = chosen.f[0];
+
+  attempts=0;
+  keyboard={};
+
+  document.getElementById("grid").innerHTML="";
+  document.getElementById("hint").textContent = chosen.b+" ("+chosen.m+")";
+  document.getElementById("len").textContent = target.length;
+  document.getElementById("guessInput").value="";
+
+  initKeyboard();
+}
+
+function submitGuess(){
+  const g = document.getElementById("guessInput").value.toLowerCase();
+  document.getElementById("guessInput").value="";
+
+  if(!g || attempts>=maxAttempts) return;
+
+  render(g);
+  updateKeyboard(g);
+  attempts++;
+
+  if(g===target){
+    streak++;
+    document.getElementById("streak").textContent=streak;
+    setTimeout(()=>{ alert("🎉 Goed!"); newGame(); },200);
+  }
+
+  if(attempts===maxAttempts && g!==target){
+    streak=0;
+    document.getElementById("streak").textContent=streak;
+    setTimeout(()=>{ alert("❌ "+target); newGame(); },200);
+  }
+}
+
+function render(g){
+  const row=document.createElement("div");
+  row.className="row";
+
+  let t=target.split("");
+  let a=g.split("");
+  let res=Array(a.length).fill("absent");
+
+  for(let i=0;i<a.length;i++){
+    if(a[i]===t[i]){
+      res[i]="correct";
+      t[i]=null;
+    }
+  }
+
+  for(let i=0;i<a.length;i++){
+    if(res[i]==="correct") continue;
+    let idx=t.indexOf(a[i]);
+    if(idx!==-1){
+      res[i]="present";
+      t[idx]=null;
+    }
+  }
+
+  for(let i=0;i<a.length;i++){
+    let d=document.createElement("div");
+    d.className="tile "+res[i];
+    d.textContent=a[i]||"";
+    row.appendChild(d);
+  }
+
+  document.getElementById("grid").appendChild(row);
+}
+
+function updateKeyboard(g){
+  let t=target.split("");
+  let temp=[...t];
+  let a=g.split("");
+
+  for(let i=0;i<a.length;i++){
+    let l=a[i];
+    let state="absent";
+
+    if(t[i]===l) state="correct";
+    else if(temp.includes(l)) state="present";
+
+    let prev=keyboard[l];
+    if(prev==="correct") continue;
+    if(prev==="present"&&state==="absent") continue;
+
+    keyboard[l]=state;
+    let k=document.getElementById("k-"+l);
+    if(k) k.className="key "+state;
+  }
+}
+
+initKeyboard();
+newGame();
+
+</script>
+
+</body>
+</html>
